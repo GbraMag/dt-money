@@ -20,3 +20,5 @@ target-financeiro-app/ios/
 target-financeiro-app/android/
 *.sqlite
 *.sqlite3
+*.sqlite
+*.sqlite3
