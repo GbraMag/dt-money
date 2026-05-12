@@ -18,3 +18,5 @@ target-financeiro-app/node_modules/
 target-financeiro-app/.expo/
 target-financeiro-app/ios/
 target-financeiro-app/android/
+*.sqlite
+*.sqlite3
