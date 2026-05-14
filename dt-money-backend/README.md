@@ -1,4 +1,4 @@
-# Dtmoney - Backend - RocketSeat
+# Dtmoney - Backend
 
 Este é o backend do projeto **dtmoney**.
 
