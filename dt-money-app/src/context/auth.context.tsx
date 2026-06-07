@@ -1,45 +1,95 @@
-import { FormLoginParams } from "@/screens/Login/LoginForm";
-import { FormRegisterParams } from "@/screens/Register/RegisterForm";
+import { FormLoginParams } from '@/screens/Login/LoginForm'
+import { FormRegisterParams } from '@/screens/Register/RegisterForm'
+import { IAuthenticateResponse } from '@/shared/interfaces/http/authenticate-response'
+import * as AuthService from '@/shared/services/dtMoney/auth.service'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
-  createContext,
   FC,
   PropsWithChildren,
-  useState,
+  createContext,
   useContext,
-} from "react";
-import * as AuthServices from "@/shared/services/dtMoney/auth.service";
-import { IUser } from "@/shared/interfaces/user.interface";
+  useEffect,
+  useState,
+} from 'react'
 
 type AuthContextType = {
-  user: IUser | null;
-  token: string | null;
-  handleAuthenticate: (params: FormLoginParams) => Promise<void>;
-  handleRegister: (params: FormRegisterParams) => Promise<void>;
-  handleLogout: () => void;
-};
+  user: IAuthenticateResponse['user'] | null
+  token: string | null
+  isLoading: boolean
+  handleAuthenticate: (userData: FormLoginParams) => Promise<void>
+  handleRegister: (userData: FormRegisterParams) => Promise<void>
+  handleLogout: () => Promise<void>
+}
 
-export const AuthContext = createContext({} as AuthContextType);
+export const AuthContext = createContext({} as AuthContextType)
 
-export const AuthContextProvider: FC<PropsWithChildren> = ({ children }) => {
-  const [user, setUser] = useState<IUser | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+export const AuthContextProvider: FC<PropsWithChildren> = ({
+  children,
+}) => {
+  const [user, setUser] =
+    useState<IAuthenticateResponse['user'] | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   const handleAuthenticate = async (userData: FormLoginParams) => {
-    const { user, token } = await AuthServices.authenticate(userData);
+    const response = await AuthService.authenticate(userData)
 
-    setUser(user);
-    setToken(token);
-  };
+    setUser(response.user)
+    setToken(response.token)
 
-  const handleRegister = async (formData: FormRegisterParams) => {};
+    await AsyncStorage.setItem(
+      'dt-money-user',
+      JSON.stringify(response)
+    )
+  }
 
-  const handleLogout = () => {};
+  const handleRegister = async (userData: FormRegisterParams) => {
+    const response = await AuthService.register(userData)
+
+    setUser(response.user)
+    setToken(response.token)
+
+    await AsyncStorage.setItem(
+      'dt-money-user',
+      JSON.stringify(response)
+    )
+  }
+
+  const handleLogout = async () => {
+    setUser(null)
+    setToken(null)
+
+    await AsyncStorage.removeItem('dt-money-user')
+  }
+
+  const loadUserStorageData = async () => {
+    try {
+      const userStorageData =
+        await AsyncStorage.getItem('dt-money-user')
+
+      if (userStorageData) {
+        const response = JSON.parse(
+          userStorageData
+        ) as IAuthenticateResponse
+
+        setUser(response.user)
+        setToken(response.token)
+      }
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadUserStorageData()
+  }, [])
 
   return (
     <AuthContext.Provider
       value={{
         user,
         token,
+        isLoading,
         handleAuthenticate,
         handleRegister,
         handleLogout,
@@ -47,11 +97,11 @@ export const AuthContextProvider: FC<PropsWithChildren> = ({ children }) => {
     >
       {children}
     </AuthContext.Provider>
-  );
-};
+  )
+}
 
 export const useAuthContext = () => {
-  const context = useContext(AuthContext);
+  const context = useContext(AuthContext)
 
-  return context;
-};
+  return context
+}
